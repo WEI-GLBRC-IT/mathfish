@@ -27,10 +27,11 @@ try:
     
     Nprobes=ts[1]-ts[0]-L+2
     bad_alignments=[]
+    domain_coverage={}
     if Nprobes>Nmax:
         message=f'ERROR: The entry triggers the evaluation of {Nprobes} probes, but the maximum number allowed is {Nmax}.'
     else:
-        DG3,TS,Probe=dG3_series(vars,accode,Targetori,ts,L)
+        DG3,TS,Probe=dG3_series(vars,accode,Targetori,ts,L,domain_coverage)
         writeAndPlot(DG3,TS,Probe,accode,3)
         if len(vars['targetmolecule'])==3:
             parse_dnd(accode,bad_alignments,'target')
@@ -38,7 +39,7 @@ try:
         # Output
         message=f'A total of {len(Probe)} probes were evaluated, and their corresponding ΔG°3 values are plotted below as a function of the 5′ end position in the target sequence.'
 
-    alignment_warning=get_alignment_warning(bad_alignments,vars['targetmolecule'],vars['domain'],'deltaG3%20series',max(DG3))              
+    alignment_warning=get_alignment_warning(bad_alignments,vars['targetmolecule'],vars['domain'],'deltaG3%20series',max(DG3),domain_coverage=domain_coverage)              
     write_vars([message,alignment_warning],accode,dlm1=';') 
 except:
 #if False:

@@ -40,7 +40,7 @@ def dG2_series(vars,accode,Targetori,ts,L):
     
     return DG2, TS, Probe
     
-def dG3_series(vars,accode,Targetori,ts,L):
+def dG3_series(vars,accode,Targetori,ts,L,domain_coverage=None):
     ## Thermo
     T=float(vars['T'])
     NA=float(vars['NA'])
@@ -51,7 +51,7 @@ def dG3_series(vars,accode,Targetori,ts,L):
     ts1=ts[0]
     ts2=ts1+L-1   
     if len(targetmolecule)==3:
-        fiveprime,threeprime=newaligner(Targetori, ts1, ts2, targetmolecule, domain, accode);
+        fiveprime,threeprime=newaligner(Targetori, ts1, ts2, targetmolecule, domain, accode,domain_coverage=domain_coverage);
     else:
         with open('userFiles/target_'+accode+'.seq', 'w') as file:
             file.write('>target\n')
@@ -69,7 +69,7 @@ def dG3_series(vars,accode,Targetori,ts,L):
         Probe.append(probe)
         TS.append((ts1,ts2))
         if len(targetmolecule)==3:
-            fiveprime,threeprime=newaligner(Targetori, ts1, ts2, targetmolecule, domain, accode,skip_alignment=True);
+            fiveprime,threeprime=newaligner(Targetori, ts1, ts2, targetmolecule, domain, accode,skip_alignment=True,domain_coverage=domain_coverage);
         else:
             fiveprime,threeprime=(ts1,ts2)
         DG3_this,_=deltaG3(fiveprime, threeprime, T, NA, accode);

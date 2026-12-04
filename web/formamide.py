@@ -28,6 +28,7 @@ try:
     targetmolecule=vars['targetmolecule']
     domain=vars['domain']
     bad_alignments=[]
+    domain_coverage={}
     Targets = [re.sub(' ','',x.upper()) for x in vars['organisms'].split(';')]
     Probes = [re.sub('U','T',re.sub(' ','',x)) for x in vars['probes'].split(';')];
     # Refuse more than 5 pairs before any ClustalW/UNAFold run: the page allows 5, and the
@@ -62,7 +63,7 @@ try:
         
         ## dG3        
         if len(targetmolecule)==3:
-            fiveprime,threeprime=newaligner(Targetori, targetsite[0], targetsite[1], targetmolecule, domain, accode);
+            fiveprime,threeprime=newaligner(Targetori, targetsite[0], targetsite[1], targetmolecule, domain, accode,domain_coverage=domain_coverage,name='target-'+str(i+1));
             parse_dnd(accode,bad_alignments, 'target-'+str(i+1))
         else:
             with open('userFiles/target_'+accode+'.seq', 'w') as file:
@@ -74,7 +75,7 @@ try:
         Length.append(length)
 
     formamideSmM_multiple(Length, DG1, DG2, DG3, T, Po, accode)
-    alignment_warning=get_alignment_warning(bad_alignments,vars['targetmolecule'],vars['domain'],'formamie%20curve%20generator')              
+    alignment_warning=get_alignment_warning(bad_alignments,vars['targetmolecule'],vars['domain'],'formamie%20curve%20generator',domain_coverage=domain_coverage)              
     write_vars(alignments+[alignment_warning],accode,dlm1=';') 
 except:
 #if False:

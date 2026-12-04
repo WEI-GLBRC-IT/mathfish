@@ -113,8 +113,9 @@ try:
     #print(DDG1_mm)    
     ## dG3
     targetmolecule,domain=vars['targetmolecule'],vars['domain']
+    domain_coverage={}
     if len(targetmolecule)==3:
-        fiveprime_pm,threeprime_pm=newaligner(Targetori, targetsite_pm[0], targetsite_pm[1], targetmolecule, domain, accode);
+        fiveprime_pm,threeprime_pm=newaligner(Targetori, targetsite_pm[0], targetsite_pm[1], targetmolecule, domain, accode,domain_coverage=domain_coverage,name='target');
         parse_dnd(accode,bad_alignments,'target')
     else:
         with open('userFiles/target_'+accode+'.seq', 'w') as file:
@@ -125,7 +126,7 @@ try:
     DG3_pm, length_pm = deltaG3(fiveprime_pm, threeprime_pm, T, NA, accode);
 
     if len(targetmolecule)==3:
-        fiveprime_mm,threeprime_mm=newaligner(NonTargetori, targetsite_mm[0], targetsite_mm[1], targetmolecule, domain, accode);
+        fiveprime_mm,threeprime_mm=newaligner(NonTargetori, targetsite_mm[0], targetsite_mm[1], targetmolecule, domain, accode,domain_coverage=domain_coverage,name='non-target');
         parse_dnd(accode,bad_alignments,'non-target')
     else:
         with open('userFiles/target_'+accode+'.seq', 'w') as file:
@@ -146,7 +147,7 @@ try:
     fam_pm,fam_mm= formamideSmM_dual((length_pm,length_mm),(DG1_pm,DG1_mm), DG2, (DG3_pm,DG3_mm), T, Po, accode)
 
     ## Warning
-    alignment_warning=get_alignment_warning(bad_alignments,vars['targetmolecule'],vars['domain'],'mismatch%20analysis',max([DG2,DG3_pm,DG3_mm]))
+    alignment_warning=get_alignment_warning(bad_alignments,vars['targetmolecule'],vars['domain'],'mismatch%20analysis',max([DG2,DG3_pm,DG3_mm]),domain_coverage=domain_coverage)
         
     #print(DGov,he)
     #print(alignment_warning)

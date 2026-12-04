@@ -4,7 +4,7 @@ This document describes how to validate a running mathFISH container. Each of th
 
 ## Running the full CLI suite
 
-`tests/run_cli_tests.sh` runs 9 CLI cases in sequence (the 8 features below, plus case 9: General Analysis on a partial eukaryote 28S target, the 2026-11-19 crash; see `internal/docs/`) and prints one block per case. Useful for quick regression checks after changing the image or the Python code.
+`tests/run_cli_tests.sh` runs 13 CLI cases in sequence (the 8 features below, plus cases 9-13: General Analysis on partial eukaryote 28S targets. Case 9 is the 2026-11-19 crash and cuts domain 3 at its 5' end; case 10 covers domain 3 whole and must show no partial-domain warning; case 11 cuts domain 3 at its 3' end; cases 12 and 13 sit either side of the 10% rule (43 and 44 of domain 3's 428 nt missing: no warning, then a warning). See `internal/docs/`) and prints one block per case. Useful for quick regression checks after changing the image or the Python code.
 
 ```bash
 docker cp tests/run_cli_tests.sh mathfish:/tmp/run_cli_tests.sh

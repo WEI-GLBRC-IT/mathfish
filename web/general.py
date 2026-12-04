@@ -62,8 +62,9 @@ try:
     ## dG3
     targetmolecule,domain=vars['targetmolecule'],vars['domain']
     bad_alignments=[]
+    domain_coverage={}
     if len(targetmolecule)==3:
-        fiveprime,threeprime=newaligner(Targetori, targetsite[0], targetsite[1], targetmolecule, domain, accode);
+        fiveprime,threeprime=newaligner(Targetori, targetsite[0], targetsite[1], targetmolecule, domain, accode,domain_coverage=domain_coverage);
         parse_dnd(accode,bad_alignments, 'target')
     else:
         with open('userFiles/target_'+accode+'.seq', 'w') as file:
@@ -84,7 +85,7 @@ try:
 
     #print(DGov,he)
     #print('test5')
-    alignment_warning=get_alignment_warning(bad_alignments,vars['targetmolecule'],vars['domain'],'General%20Analysis',max(DG2,DG3)) 
+    alignment_warning=get_alignment_warning(bad_alignments,vars['targetmolecule'],vars['domain'],'General%20Analysis',max(DG2,DG3),domain_coverage=domain_coverage) 
     write_vars([alignment,mm,round(DG1,1),round(DG2,1),round(DG3,1),round(DGov,1),round(he,4),fam,alignment_warning],accode,dlm1=';')
 except:
 #if False:

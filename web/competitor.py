@@ -166,9 +166,10 @@ try:
     #### dG3
     ### Target    
     targetmolecule,domain=vars['targetmolecule'],vars['domain']
+    domain_coverage={}
     if len(targetmolecule)==3:
-        fiveprime_pt,threeprime_pt=newaligner(Targetori, targetsite_pt[0], targetsite_pt[1], targetmolecule, domain, accode);
-        fiveprime_ct,threeprime_ct=newaligner(Targetori, targetsite_ct[0], targetsite_ct[1], targetmolecule, domain, accode,skip_alignment=True);
+        fiveprime_pt,threeprime_pt=newaligner(Targetori, targetsite_pt[0], targetsite_pt[1], targetmolecule, domain, accode,domain_coverage=domain_coverage,name='target');
+        fiveprime_ct,threeprime_ct=newaligner(Targetori, targetsite_ct[0], targetsite_ct[1], targetmolecule, domain, accode,skip_alignment=True,domain_coverage=domain_coverage,name='target',site='competitor');
         parse_dnd(accode,bad_alignments,'target')
     else:
         with open('userFiles/target_'+accode+'.seq', 'w') as file:
@@ -183,8 +184,8 @@ try:
 
     ### NonTarget
     if len(targetmolecule)==3:
-        fiveprime_pn,threeprime_pn=newaligner(NonTargetori, targetsite_pn[0], targetsite_pn[1], targetmolecule, domain, accode);
-        fiveprime_cn,threeprime_cn=newaligner(NonTargetori, targetsite_cn[0], targetsite_cn[1], targetmolecule, domain, accode,skip_alignment=True);
+        fiveprime_pn,threeprime_pn=newaligner(NonTargetori, targetsite_pn[0], targetsite_pn[1], targetmolecule, domain, accode,domain_coverage=domain_coverage,name='non-target');
+        fiveprime_cn,threeprime_cn=newaligner(NonTargetori, targetsite_cn[0], targetsite_cn[1], targetmolecule, domain, accode,skip_alignment=True,domain_coverage=domain_coverage,name='non-target',site='competitor');
         parse_dnd(accode,bad_alignments,'non-target')
     else:
         with open('userFiles/target_'+accode+'.seq', 'w') as file:
@@ -220,7 +221,7 @@ try:
     formamideSmM_competitor(length,DG1, DG2, DG3, T, Oo, accode)
 
     ## Warning
-    alignment_warning=get_alignment_warning(bad_alignments,vars['targetmolecule'],vars['domain'],'competitor%20analysis',max(DG2+DG3))
+    alignment_warning=get_alignment_warning(bad_alignments,vars['targetmolecule'],vars['domain'],'competitor%20analysis',max(DG2+DG3),domain_coverage=domain_coverage)
         
     #print(DGov,he)
     #print(alignment_warning)

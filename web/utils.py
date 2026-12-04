@@ -8,6 +8,7 @@ import math
 
 R=1.99E-3 #Gas constant
 maxDist=0.25 #Maximum tolerable distance between aligned sequences (for dG3 calculations) before a warning is issued.
+max_missing_domain_pct=10 #Percent of the probe's reference domain that may be missing from the submitted sequence before the partial-domain warning is issued (Safak, 2026-12-04).
 ref_organisms={'a':('Archaea','Methanosarcina barkeri'),'b':('Bacteria','Escherichia coli'),'e':('Eukarya','Saccharomyces cerevisiae')}
 max_folding_dG=5. #Maximum allowed folding free energy (deltaG2 or deltaG3)
 
@@ -359,7 +360,7 @@ def deltaG1mm(stack, deltaH, deltaS, T, NA, targetsite, Targetori, pcomplement,a
     
     return DDG1
 
-def newaligner(Targetori, targetsite1, targetsite2, targetmolecule, domain,access_code,skip_alignment=False):
+def newaligner(Targetori, targetsite1, targetsite2, targetmolecule, domain,access_code,skip_alignment=False,domain_coverage=None,name='target',site='probe'):
     # Setting up file names based on domain and target molecule
     ref_filename = f'inputFiles/ref-{domain}{targetmolecule}.txt'
     domain_filename = f'inputFiles/domain-{domain}{targetmolecule}.txt'
@@ -400,12 +401,14 @@ def newaligner(Targetori, targetsite1, targetsite2, targetmolecule, domain,acces
     Targetnet = cumsum_non_gaps(Targetaln)
     n = len(Refdomain)
     Targetdomain = np.zeros((n, 2), dtype=int)
+    Domaincols = []  # alignment columns of each reference domain's first and last base
     #print(Refnet)
     #print(Refdomain)
     for i in range(n):
         #print(i)
         start_index = np.where(Refnet == Refdomain[i][0])[0][0]
         end_index = np.where(Refnet == Refdomain[i][1])[0][0]
+        Domaincols.append((start_index, end_index))
         Targetdomain[i, :] = [Targetnet[start_index], Targetnet[end_index]]
 
     # Correction for end points
@@ -423,6 +426,26 @@ def newaligner(Targetori, targetsite1, targetsite2, targetmolecule, domain,acces
     fragment = Targetori[first-1:last]
     if not (1 <= first <= targetsite1 and targetsite2 <= last <= len(Targetori)):
         raise ValueError(f'Target fragment {first}-{last} does not cover the probe site {targetsite1}-{targetsite2}')
+
+    # Domain coverage: for every reference domain, count its bases that lie inside the submitted
+    # sequence's aligned span, and mark the domain(s) holding this site. get_alignment_warning reads it
+    # for the coverage line and the partial-domain warning: dG3 folds the whole reference domain(s)
+    # holding the probe, so a domain cut short gives dG3 on part of it only (Safak, 2026-12-03/04).
+    if domain_coverage is not None:
+        target_cols = [c for c, x in enumerate(Targetaln) if x != '-']
+        first_col, last_col = target_cols[0], target_cols[-1]
+        if name not in domain_coverage:
+            rows = []
+            for i in range(n):
+                start_col, end_col = Domaincols[i]
+                ref_cols = [c for c in range(start_col, end_col + 1) if Refaln[c] != '-']
+                covered = sum(1 for c in ref_cols if first_col <= c <= last_col)
+                rows.append((Refdomain[i][0], Refdomain[i][1], covered, len(ref_cols)))
+            domain_coverage[name] = {'domains': rows, 'marks': {}}
+        for i in range(indexa, indexb + 1):
+            domain_coverage[name]['marks'].setdefault(i, [])
+            if site not in domain_coverage[name]['marks'][i]:
+                domain_coverage[name]['marks'][i].append(site)
 
     # Create sequence file for UNAFold program
     target_seq_filename = f'userFiles/target_{access_code}.seq'
@@ -728,7 +751,70 @@ def parse_dnd(accode,L,name):
     if np.isnan(dist) or dist>maxDist:
         L.append((name,dist))
 
-def get_alignment_warning(bad_alignments,targetmolecule,domain,help_anchor,higher_folding_dG=-9999):
+def max_missing_nt(length):
+    '''Bases of a reference domain that may be missing before the partial-domain warning: max_missing_domain_pct of its length, rounded half up (257 nt -> 26).'''
+    return (length*max_missing_domain_pct+50)//100
+
+def _site_label(name,marks):
+    '''Names the sequence, and the site when it is not (only) the probe: competitor analysis marks probe and competitor sites.'''
+    if marks==['probe']:
+        return name
+    return f"{name} ({' and '.join(marks)} site{'s' if len(marks)>1 else ''})"
+
+def get_partial_domain_warning(domain_coverage,targetmolecule,domain):
+    '''Returns a warning when a probe (or competitor) site lies in a reference domain the submitted sequence covers only in part, or an empty string.'''
+    rows=[]
+    for name,cov in (domain_coverage or {}).items():
+        for i in sorted(cov['marks']):
+            start,end,covered,length=cov['domains'][i]
+            missing=length-covered
+            if missing>max_missing_nt(length):
+                rows.append((_site_label(name,cov['marks'][i]),i+1,start,end,missing,length))
+    if not rows:
+        return ''
+    s1='<b><u>WARNING: The probe targets a domain in the target molecule that is only partially covered by the submitted sequence!</u></b><br>'
+    s2=f'ΔG°3 is calculated by folding the whole domain of the {targetmolecule} rRNA containing the probe site (domains are defined on the {ref_organisms[domain][0]} reference <i>{ref_organisms[domain][1]}</i>). '
+    if len(rows)==1 and rows[0][0]=='target':
+        t=rows[0]
+        s3=f'However, the targeted domain is not fully covered by the submitted sequence: domain {t[1]} (reference positions {t[2]}–{t[3]}), with {t[4]} of {t[5]} nucleotides missing. '
+        s4='Therefore, ΔG°3 (and the results that depend on it) was calculated using only the available portion of the domain. '
+    else:
+        many=len(rows)>1
+        s3=('However, the following targeted domains are' if many else 'However, the following targeted domain is')+' not fully covered by the submitted sequence'+('s' if many else '')+':<br>'
+        s3+='<br>'.join([f'{t[0]}: domain {t[1]} (reference positions {t[2]}–{t[3]}), with {t[4]} of {t[5]} nucleotides missing' for t in rows])+'<br>'
+        s4='Therefore, ΔG°3 (and the results that depend on it) was calculated using only the available portion of the domain'+('s' if many else '')+'. '
+    s5='Consider rerunning the analysis with target molecule = Other, which folds the entire submitted sequence.<br><br>'
+    return s1+s2+s3+s4+s5
+
+def get_domain_coverage_line(domain_coverage,targetmolecule,domain):
+    '''Returns, for each submitted sequence, which reference domains it covers (whole, partial, none), with the probe's domain marked; or an empty string.'''
+    if not domain_coverage:
+        return ''
+    def describe(cov):
+        parts=[]
+        for i,(start,end,covered,length) in enumerate(cov['domains']):
+            if covered==length:
+                s=f'{i+1} whole'
+            elif covered==0:
+                s=f'{i+1} none'
+            else:
+                s=f'{i+1} partial, {covered} of {length} nt'
+            if i in cov['marks']:
+                s+=f" ({', '.join(cov['marks'][i])})"
+            parts.append(s)
+        return ' · '.join(parts)
+    ref=f'{targetmolecule} rRNA, {ref_organisms[domain][0]} reference <i>{ref_organisms[domain][1]}</i>'
+    if len(domain_coverage)==1:
+        cov=next(iter(domain_coverage.values()))
+        return f'Reference domains covered by the submitted sequence ({ref}): {describe(cov)}<br><br>'
+    lines='<br>'.join([f'{name}: {describe(cov)}' for name,cov in domain_coverage.items()])
+    return f'Reference domains covered by each submitted sequence ({ref}):<br>{lines}<br><br>'
+
+def get_alignment_warning(bad_alignments,targetmolecule,domain,help_anchor,higher_folding_dG=-9999,domain_coverage=None):
+    '''Returns any partial-domain warning, then the domain coverage line, then either a warning for large distances observed in aligned pairs or a reference to a help section.'''
+    return get_partial_domain_warning(domain_coverage,targetmolecule,domain)+get_domain_coverage_line(domain_coverage,targetmolecule,domain)+_get_alignment_warning(bad_alignments,targetmolecule,domain,help_anchor,higher_folding_dG)
+
+def _get_alignment_warning(bad_alignments,targetmolecule,domain,help_anchor,higher_folding_dG=-9999):
     '''Returns either a warning for large distances observed in aligned pairs or a reference to a help section.'''
     if higher_folding_dG>=max_folding_dG:
         s_folding=f'<br><br> <b>Note</b>: Folding free energies are capped at {max_folding_dG} kcal/mol. See help documentation for free energy changes of the <a href="helpdocuments.html#deltaG2" target="_blank">second</a> and <a href="helpdocuments.html#deltaG3" target="_blank">third</a> reactions.'

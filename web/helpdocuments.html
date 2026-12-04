@@ -431,6 +431,8 @@ Input</a></h3>
                 where the target site is.&nbsp; This is important for
                 the calculation of <span style="color:blue">
                 <a target="_parent" href="#deltaG3">&Delta;G<sup>o</sup><sub>3</sub></a></span>.&nbsp;
+            
+                A warning is shown if the submitted sequence lacks more than 10% of the targeted domain (<a target="_parent" href="#deltaG3">see &Delta;G<sup>o</sup><sub>3</sub></a>).&nbsp;
             </li>
             <li class="MsoNormal">
                 <p style="margin-top: 9px; margin-bottom: 3px">If "Other" option is
@@ -1419,7 +1421,9 @@ value at each position.</span></p>
                         aligned with the reference organism for the determination of the structural domain
                         where the target site is (<a target="_parent" href="#deltaG3">see
                         below</a>).&nbsp;
-                    </li>
+                    
+                A warning is shown if the submitted sequence lacks more than 10% of the targeted domain (<a target="_parent" href="#deltaG3">see &Delta;G<sup>o</sup><sub>3</sub></a>).&nbsp;
+            </li>
                     <li class="MsoNormal">
                         <p style="margin-top: 9px; margin-bottom: 3px">If "Other" option is
                         selected then no alignment will be done and the
@@ -1605,7 +1609,9 @@ Times New Roman">Output:</span></u></i></b></pre>
                         the calculation of
                         <span style="color:blue; font-size:12.0pt; font-family:Times New Roman">
                         <a target="_parent" href="#deltaG3">&Delta;G<sup>o</sup><sub>3</sub></a></span>.&nbsp;
-                    </li>
+                    
+                A warning is shown if the submitted sequence lacks more than 10% of the targeted domain (<a target="_parent" href="#deltaG3">see &Delta;G<sup>o</sup><sub>3</sub></a>).&nbsp;
+            </li>
                     <li class="MsoNormal">
                         <p style="margin-top: 9px; margin-bottom: 3px">If "Other" option is
                         selected then no alignment will be done and the
@@ -1923,7 +1929,9 @@ Input</a></h3>
         the calculation of
         <span style="color:blue">
         <a target="_parent" href="#deltaG3">&Delta;G<sup>o</sup><sub>3</sub></a></span>.&nbsp;</span>
-    </li>
+    
+                A warning is shown if the submitted sequence lacks more than 10% of the targeted domain (<a target="_parent" href="#deltaG3">see &Delta;G<sup>o</sup><sub>3</sub></a>).&nbsp;
+            </li>
     <li class="MsoNormal">
         <p style="margin-top: 9px; margin-bottom: 3px">If "Other" option is
         selected then no alignment will be done and the
@@ -2340,7 +2348,9 @@ Input</h3>
         <font face="Times New Roman" size="3">
             <span style="color:blue">
         <a target="_parent" href="#deltaG3">&Delta;G<sup>o</sup><sub>3</sub></a></span></font>.&nbsp;
-    </span></li>
+    </span>
+                A warning is shown if the submitted sequence lacks more than 10% of the targeted domain (<a target="_parent" href="#deltaG3">see &Delta;G<sup>o</sup><sub>3</sub></a>).&nbsp;
+            </li>
     <li class="MsoNormal">
         <p style="margin-top: 9px; margin-bottom: 3px">If "Other" option is
         selected then no alignment will be done and the
@@ -2849,6 +2859,16 @@ experiments is significantly different than 1M.&nbsp; </p>
     molecule is not either one of small or large subunit rRNA,
     then the alignment step is skipped and the whole sequence is
 used.&nbsp; </p>
+<p class="MsoNormal">&nbsp;</p>
+<p class="MsoNormal">
+    The results list the reference domains that the submitted sequence covers (whole, partial or
+    none), with the domain of the target site marked.&nbsp; If the submitted sequence lacks more than
+    10% of the bases of the targeted domain (for example, a partial rRNA sequence that starts or ends
+    inside that domain), a warning is shown:
+    <span style="font-family:Symbol">&Delta;</span>G<sub><span style="position: relative; top: 1.0pt">3</span></sub><sup><span style="position: relative; top: -1.0pt">o</span></sup>
+    (and the results that depend on it) was then calculated using only the available portion of the
+    domain.&nbsp; In that case, consider rerunning the analysis with target molecule = Other, which
+    folds the entire submitted sequence.&nbsp; </p>
 <p class="MsoNormal">&nbsp;</p>
 
 <p class="MsoNormal">
