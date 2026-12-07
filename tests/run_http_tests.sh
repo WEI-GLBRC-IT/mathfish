@@ -71,6 +71,8 @@ check_page general Step2.php "${common[@]}" "${target[@]}" --data-urlencode Po=2
 check_page dg1 dg1.php "${common[@]}" "${series[@]}"
 check_page dg2 dg2.php "${common[@]}" "${series[@]}"
 check_page dg3 dg3.php "${common[@]}" "${series[@]}" "${target[@]}"
+# Target molecule = Other folds the whole submitted sequence; the browser sends no domain.
+check_page dg3-other dg3.php "${common[@]}" "${series[@]}" --data-urlencode targetmolecule=other
 check_page dgov dgovser.php "${common[@]}" "${series[@]}" "${target[@]}"
 check_page formamide formamide.php "${common[@]}" "${target[@]}" --data-urlencode Po=250 \
     --data-urlencode "probe[]=$PROBE" --data-urlencode "organism[]=$ORG" --data-urlencode chkdata=0
@@ -98,4 +100,4 @@ check_page competitor compe.php "${common[@]}" "${target[@]}" --data-urlencode P
     --data-urlencode "organism=$ORG" --data-urlencode "nontarget=$ORG"
 
 echo "pages checked: $checked, passed: $passed"
-[ "$checked" -eq 11 ] && [ "$passed" -eq 11 ]
+[ "$checked" -eq 12 ] && [ "$passed" -eq 12 ]

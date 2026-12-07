@@ -99,3 +99,30 @@ LSU_TGT13=$(tr -d '\r\n' < inputFiles/ref-elsu.txt | cut -c1400-1834)
 LSU_PROBE13=$(printf '%s' "${LSU_TGT13:296:20}" | rev | tr ACGT TGCA)
 run_case general_lsu_over_tolerance general.py \
 "VAR_T\n46\nVAR_NA\n0.9\nVAR_Po\n250\nVAR_entry\np\nVAR_ts1\nNA\nVAR_ts2\nNA\nVAR_iptargetsequence\nNA\nVAR_ipprobesequence\n${LSU_PROBE13}\nVAR_targetmolecule\nlsu\nVAR_domain\ne\nVAR_organism\n${LSU_TGT13}\n"
+
+# 14-15. Series with target molecule = Other: the whole submitted sequence is folded. The
+# expected values come from the code before 2026-12-06, which folded the unconstrained
+# sequence again for every probe. dG3_series now folds it once per series, and no number
+# may move. The browser sends no domain for Other (the field is disabled): PHP writes NA.
+run_case dg3_other dg3.py "${common_input}VAR_ts1\n196\nVAR_ts2\n213\nVAR_pl\n15\nVAR_targetmolecule\nother\nVAR_domain\nNA\n"
+run_case dgov_other dgovser.py "${common_input}VAR_ts1\n196\nVAR_ts2\n213\nVAR_pl\n15\nVAR_targetmolecule\nother\nVAR_domain\nNA\n"
+
+# 16-17. Time limit (fold_time_budget_s in utils.py). MATHFISH_FOLD_BUDGET_S=0 uses the
+# budget up before the first fold, so no probe is evaluated and the result is the ERROR
+# message. Without the limit a long Other series ran past the load balancer's timeout and
+# the user saw "504 Gateway Time-out" (Dan Noguera, 2026-12-06).
+MATHFISH_FOLD_BUDGET_S=0 run_case dg3_time_limit dg3.py "${common_input}VAR_ts1\n196\nVAR_ts2\n213\nVAR_pl\n15\nVAR_targetmolecule\nother\nVAR_domain\nNA\n"
+MATHFISH_FOLD_BUDGET_S=0 run_case dgov_time_limit dgovser.py "${common_input}VAR_ts1\n196\nVAR_ts2\n213\nVAR_pl\n15\nVAR_targetmolecule\nother\nVAR_domain\nNA\n"
+
+# 18. More probes than a series allows (21, the maximum is 20). Until 2026-12-06 dg3.py
+# crashed here (NameError on DG3) and the page said "Error encountered" in place of the
+# "maximum number allowed" message.
+run_case dg3_too_many dg3.py "${common_input}VAR_ts1\n196\nVAR_ts2\n230\nVAR_pl\n15\nVAR_targetmolecule\nssu\nVAR_domain\nb\n"
+
+# 19. General Analysis, LSU sequence with SSU selected (the E. coli 23S reference as
+# target, site 500-520). The SSU reference's domain 1 aligns after position 500, so no
+# domain started at or before the site: "max() arg is an empty sequence". Broken by the
+# 2026-11-19 fix, found by Safak 2026-12-06 (code g1y7z). Expect the bad-alignment warning.
+WRONG_MOL=$(tr -d '\r\n' < inputFiles/ref-blsu.txt)
+run_case general_lsu_as_ssu general.py \
+"VAR_T\n46\nVAR_NA\n1\nVAR_Po\n250\nVAR_entry\nt\nVAR_ts1\n500\nVAR_ts2\n520\nVAR_iptargetsequence\nNA\nVAR_ipprobesequence\nNA\nVAR_targetmolecule\nssu\nVAR_domain\nb\nVAR_organism\n${WRONG_MOL}\n"

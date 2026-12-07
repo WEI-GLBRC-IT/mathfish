@@ -4,7 +4,7 @@ This document describes how to validate a running mathFISH container. Each of th
 
 ## Running the full CLI suite
 
-`tests/run_cli_tests.sh` runs 13 CLI cases in sequence (the 8 features below, plus cases 9-13: General Analysis on partial eukaryote 28S targets. Case 9 is the 2026-11-19 crash and cuts domain 3 at its 5' end; case 10 covers domain 3 whole and must show no partial-domain warning; case 11 cuts domain 3 at its 3' end; cases 12 and 13 sit either side of the 10% rule (43 and 44 of domain 3's 428 nt missing: no warning, then a warning). See `internal/docs/`) and prints one block per case. Useful for quick regression checks after changing the image or the Python code.
+`tests/run_cli_tests.sh` runs 19 CLI cases in sequence (the 8 features below; cases 9-13: General Analysis on partial eukaryote 28S targets; cases 14-18: series with target molecule = Other, the series time limit, and the over-20-probes message; case 19: an LSU sequence with SSU selected. Case 9 is the 2026-11-19 crash and cuts domain 3 at its 5' end; case 10 covers domain 3 whole and must show no partial-domain warning; case 11 cuts domain 3 at its 3' end; cases 12 and 13 sit either side of the 10% rule (43 and 44 of domain 3's 428 nt missing: no warning, then a warning). Cases 14 and 15 are the ΔG°3 and ΔG°overall series with target molecule = Other, with expected values from the code that folded the unconstrained sequence once per probe; cases 16 and 17 set `MATHFISH_FOLD_BUDGET_S=0` and expect the time-limit ERROR message; case 18 asks for 21 probes and expects the "maximum number allowed is 20" message; case 19 runs General Analysis on the E. coli 23S reference with SSU selected and expects the bad-alignment warning (it crashed from 2026-11-19 to 2026-12-06, code g1y7z). See `internal/docs/`) and prints one block per case. Useful for quick regression checks after changing the image or the Python code.
 
 ```bash
 docker cp tests/run_cli_tests.sh mathfish:/tmp/run_cli_tests.sh
@@ -16,7 +16,7 @@ python3 tests/compare_cli_output.py tests/expected_cli.out tests.out
 
 ## Posting the forms through Apache + PHP
 
-The CLI suite calls the Python scripts directly, so it never exercises PHP. `tests/run_http_tests.sh` posts each of the 8 forms with the same inputs, plus three formamide posts: repeated and out-of-range rows must return one result (SYS-4247), and rows 2+4 or row 3 alone, sent the way the browser sends them, must return one result per checked row. A page passes on HTTP 200, no error text, and every linked plot downloading as a PNG. PHP warnings go to the Apache error log rather than the page, so check that too:
+The CLI suite calls the Python scripts directly, so it never exercises PHP. `tests/run_http_tests.sh` posts each of the 8 forms with the same inputs, plus a ΔG°3 series with target molecule = Other and three formamide posts: repeated and out-of-range rows must return one result (SYS-4247), and rows 2+4 or row 3 alone, sent the way the browser sends them, must return one result per checked row. A page passes on HTTP 200, no error text, and every linked plot downloading as a PNG. PHP warnings go to the Apache error log rather than the page, so check that too:
 
 ```bash
 docker cp tests/run_http_tests.sh mathfish:/tmp/run_http_tests.sh

@@ -934,6 +934,11 @@ position.&nbsp; </p>
     <li class="MsoNormal">
         <p style="margin-top: 9px; margin-bottom: 3px">The data points of this plot can
     be downloaded as text or excel files.&nbsp; </li>
+    <li class="MsoNormal">
+        <p style="margin-top: 9px; margin-bottom: 3px">A series is calculated within a time limit.&nbsp;
+    Folding a long target for each probe can take minutes, above all with target molecule = Other,
+    which folds the entire submitted sequence.&nbsp; If the limit is reached, the results show the
+    probes evaluated so far and a warning that names the position where a second run should start.</li>
 </ul>
 <p style="margin-top: 9px; margin-bottom: 3px">&nbsp;</p>
 <p class="MsoNormal">
@@ -1480,6 +1485,11 @@ value at each position.</span></p>
     <li class="MsoNormal">
         <p style="margin-top: 9px; margin-bottom: 3px">The data points of this plot can
     be downloaded as text or excel files.&nbsp; </li>
+    <li class="MsoNormal">
+        <p style="margin-top: 9px; margin-bottom: 3px">A series is calculated within a time limit.&nbsp;
+    Folding a long target for each probe can take minutes, above all with target molecule = Other,
+    which folds the entire submitted sequence.&nbsp; If the limit is reached, the results show the
+    probes evaluated so far and a warning that names the position where a second run should start.</li>
 </ul>
 <p class="MsoNormal">&nbsp;</p>
 <p class="MsoNormal"><a name="deltaG3 series - example"></a></p>
@@ -2838,12 +2848,21 @@ experiments is significantly different than 1M.&nbsp; </p>
     <span style="font-family:Symbol">&Delta;</span>G<sub><span style="position: relative; top: 1.0pt">3</span></sub><sup><span style="position: relative; top: -1.0pt">o</span></sup>&nbsp;calculation
     is the determination of the structural domain in which the
     target site resides (<span style="color:blue"><a target="_parent" href="#yilmazandnoguera2004">Yilmaz
-    and Noguera, 2004</a></span>).&nbsp; For small subunit rRNA, there are
-    four domains that span residues 1-566, 567-912, 913-1396,
-    and 1397-1542 in <i>E. coli</i> numbering.&nbsp; For large
-    subunit rRNA, there are six domains that span residues
-    1-561, 562-1269, 1270-1646, 1647-2014, 2015-2625, and
-    2626-2904. &nbsp;To determine the domain of the target site, the
+    and Noguera, 2004</a></span>).&nbsp; For small subunit rRNA there are
+    four domains, and for large subunit rRNA six.&nbsp; The table gives
+    the domain boundaries in the numbering of the reference sequence
+    used in the calculation, with each reference sequence's length.&nbsp;
+    Published numbering for <i>E. coli</i> large subunit rRNA may differ by a
+    few bases from this reference.</p>
+<!-- Boundaries copied from web/inputFiles/domain-*.txt and lengths from ref-*.txt (2026-12-06, Safak's request).
+     The calculation reads those files; change this table when they change. -->
+<table style="border-collapse: collapse; margin: 6px 0 6px 0; font-size: 10pt">
+        <tr><th style="border: 1px solid #999; padding: 2px 6px">Domain of life</th><th style="border: 1px solid #999; padding: 2px 6px">Reference organism</th><th style="border: 1px solid #999; padding: 2px 6px">Small subunit rRNA domains</th><th style="border: 1px solid #999; padding: 2px 6px">Large subunit rRNA domains</th></tr>
+        <tr><td style="border: 1px solid #999; padding: 2px 6px">Bacteria</td><td style="border: 1px solid #999; padding: 2px 6px"><i>Escherichia coli</i></td><td style="border: 1px solid #999; padding: 2px 6px">1&ndash;566, 567&ndash;912, 913&ndash;1396, 1397&ndash;1542 (1,542 nt)</td><td style="border: 1px solid #999; padding: 2px 6px">1&ndash;557, 558&ndash;1264, 1265&ndash;1640, 1641&ndash;2010, 2011&ndash;2621, 2622&ndash;2900 (2,900 nt)</td></tr>
+        <tr><td style="border: 1px solid #999; padding: 2px 6px">Archaea</td><td style="border: 1px solid #999; padding: 2px 6px"><i>Methanosarcina barkeri</i></td><td style="border: 1px solid #999; padding: 2px 6px">1&ndash;504, 505&ndash;855, 856&ndash;1343, 1344&ndash;1472 (1,492 nt)</td><td style="border: 1px solid #999; padding: 2px 6px">1&ndash;618, 619&ndash;1374, 1375&ndash;1719, 1720&ndash;2052, 2053&ndash;2655, 2656&ndash;2917 (2,958 nt)</td></tr>
+        <tr><td style="border: 1px solid #999; padding: 2px 6px">Eukarya</td><td style="border: 1px solid #999; padding: 2px 6px"><i>Saccharomyces cerevisiae</i></td><td style="border: 1px solid #999; padding: 2px 6px">1&ndash;613, 614&ndash;1136, 1137&ndash;1633, 1634&ndash;1800 (1,800 nt)</td><td style="border: 1px solid #999; padding: 2px 6px">1&ndash;635, 636&ndash;1450, 1451&ndash;1878, 1879&ndash;2353, 2354&ndash;2994, 2995&ndash;3396 (3,396 nt)</td></tr>
+</table>
+<p class="MsoNormal">To determine the domain of the target site, the
     whole target sequence is first aligned with a reference
     organism using ClustalW program (<span style="color:blue"><a target="_parent" href="#Thompsonetal1994">Thompson
     et al., 1994</a></span>).&nbsp; The reference organisms are <i>

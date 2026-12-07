@@ -808,3 +808,113 @@ A total of 4 probes were evaluated, and their corresponding ΔG°overall values 
 79,3.0643270843908393e-07
 80,2.2161917188712607e-07
 
+### dg3_other
+A total of 4 probes were evaluated, and their corresponding ΔG°3 values are plotted below as a function of the 5′ end position in the target sequence.;See <a href="helpdocuments.html#deltaG3%20series" target="_blank">help</a> for the interpretation of results.;
+--- dg3series ---
+5' end position,3' end position,Probe sequence,deltaG3 (kcal/mol)
+196,210,TAAGGTCCCCCTCTT,-2.7890000000000157
+197,211,CTAAGGTCCCCCTCT,-4.76400000000001
+198,212,CCTAAGGTCCCCCTC,-5.563000000000017
+199,213,CCCTAAGGTCCCCCT,-7.75
+
+### dgov_other
+A total of 4 probes were evaluated, and their corresponding ΔG°overall values are plotted below as a function of the 5′ end position in the target sequence.;See <a href="helpdocuments.html#deltaGoverall%20series" target="_blank">help</a> for the interpretation of results.;
+--- dgovseries ---
+5' end position,3' end position,Probe sequence,deltaGov (kcal/mol)
+196,210,TAAGGTCCCCCTCTT,-15.00930212457322
+197,211,CTAAGGTCCCCCTCT,-13.831128013517771
+198,212,CCTAAGGTCCCCCTC,-14.051519088542177
+199,213,CCCTAAGGTCCCCCT,-13.502699286671096
+
+### dg3_time_limit
+ERROR: The folding calculations did not finish within the time limit of 0 seconds, so no probe was evaluated. Please try again, or submit a shorter sequence.;See <a href="helpdocuments.html#deltaG3%20series" target="_blank">help</a> for the interpretation of results.;
+### dgov_time_limit
+ERROR: The folding calculations did not finish within the time limit of 0 seconds, so no probe was evaluated. Please try again, or submit a shorter sequence.;See <a href="helpdocuments.html#deltaGoverall%20series" target="_blank">help</a> for the interpretation of results.;
+### dg3_too_many
+ERROR: The entry triggers the evaluation of 21 probes, but the maximum number allowed is 20.;See <a href="helpdocuments.html#deltaG3%20series" target="_blank">help</a> for the interpretation of results.;
+### general_lsu_as_ssu
+..............................<br>PROBE--3'TTTCTTGGACTTTGGCACATG5'<br>.........|||||||||||||||||||||<br>TARGET-5'AAAGAACCTGAAACCGTGTAC3'<br>..............................;0;-21.5;1.4;-1.7;-19.7;1.0;40.1;Reference domains covered by the submitted sequence (ssu rRNA, Bacteria reference <i>Escherichia coli</i>): 1 whole (probe) · 2 whole · 3 whole · 4 whole<br><br><b><u>WARNING: Bad sequence alignment! </b></u><br>During the calculation of deltaG3, the targeted sequences are aligned with reference sequences. The following alignment resulted in a large distance:<br><br>target sequence against the ssu rRNA of Bacteria reference <i>Escherichia coli</i> (distance=0.49)<br><br> Please make sure the relevant entries (target molecule=<b>ssu</b>, domain=<b>Bacteria</b>) are correct and redo the calculation if necessary.<br><br> See <a href="helpdocuments.html#General%20Analysis" target="_blank">help</a> for more information.;
+--- facurve ---
+[FA] (%),Hyb. Eff.
+0,0.9999998713439715
+1,0.999999811498063
+2,0.9999997232731388
+3,0.9999995930559761
+4,0.9999994006580972
+5,0.9999991161264796
+6,0.9999986950031077
+7,0.9999980712775074
+8,0.9999971469075557
+9,0.9999957762348123
+10,0.9999937428032664
+11,0.99999072487354
+12,0.9999862441128884
+13,0.9999795892440126
+14,0.9999697024201024
+15,0.9999550101162954
+16,0.9999331714333468
+17,0.99990070348077
+18,0.9998524238484162
+19,0.9997806210002969
+20,0.9996738202125947
+21,0.9995149488746458
+22,0.9992786112133148
+23,0.9989270457322283
+24,0.99840414141225
+25,0.9976266093503089
+26,0.9964710223197855
+27,0.9947549325167069
+28,0.9922096815886152
+29,0.9884419531411708
+30,0.9828809530493077
+31,0.9747092120058123
+32,0.9627792157627014
+33,0.9455286899437467
+34,0.9209291398433598
+35,0.8865386056007848
+36,0.8397728948054093
+37,0.7785211861425526
+38,0.7021277419264391
+39,0.6124640808245472
+40,0.5144362121870858
+41,0.41524752433161394
+42,0.32244797276010556
+43,0.2417822078455207
+44,0.176029606682332
+45,0.12518781413268584
+46,0.08745837198173613
+47,0.06030644479328141
+48,0.041196662172160274
+49,0.02795747452876256
+50,0.01888584737760835
+51,0.012717034133125832
+52,0.008544108515882826
+53,0.0057314832901967745
+54,0.003840448709289903
+55,0.002571244268992181
+56,0.001720440327900477
+57,0.0011506148330951086
+58,0.0007692257119803766
+59,0.0005140876577975288
+60,0.0003434767038227064
+61,0.00022942740900986136
+62,0.00015321045377471426
+63,0.00010228950795051223
+64,6.827726268523244e-05
+65,4.556432941702967e-05
+66,3.0400344381891233e-05
+67,2.0278551102863514e-05
+68,1.3523844442249129e-05
+69,9.017122289698745e-06
+70,6.010905415783218e-06
+71,4.00604194568211e-06
+72,2.6692806652099317e-06
+73,1.7781795702479553e-06
+74,1.184292838998348e-06
+75,7.885771793804323e-07
+76,5.249651233169354e-07
+77,3.493955797182304e-07
+78,2.3249020984234026e-07
+79,1.5466494121555497e-07
+80,1.0286762718445424e-07
+

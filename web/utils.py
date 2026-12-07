@@ -5,12 +5,32 @@ import subprocess
 import numpy as np
 import matplotlib.pyplot as plt
 import math
+import time
 
 R=1.99E-3 #Gas constant
 maxDist=0.25 #Maximum tolerable distance between aligned sequences (for dG3 calculations) before a warning is issued.
 max_missing_domain_pct=10 #Percent of the probe's reference domain that may be missing from the submitted sequence before the partial-domain warning is issued (Safak, 2026-12-04).
 ref_organisms={'a':('Archaea','Methanosarcina barkeri'),'b':('Bacteria','Escherichia coli'),'e':('Eukarya','Saccharomyces cerevisiae')}
 max_folding_dG=5. #Maximum allowed folding free energy (deltaG2 or deltaG3)
+fold_time_budget_s=270 #Seconds one run may take before its target folding (hybrid-ss-min, deltaG3) stops with a message. Keep it about 30 s under the load balancer's limit for this site, which answers "504 Gateway Time-out" when it is reached: `timeout server` on mathfish_wei_wisc_edu-backend in devops/load_balancers haproxy_ext.cfg (Dan Noguera, 2026-12-06).
+_run_start=time.monotonic() #When this run started: each PHP page starts one Python process per request.
+
+class FoldTimeLimit(Exception):
+    '''The run used up fold_time_budget_s before its target folding finished.'''
+
+def fold_time_budget():
+    '''Seconds one run may take before target folding stops. MATHFISH_FOLD_BUDGET_S overrides it, for the tests only.'''
+    return float(os.environ.get('MATHFISH_FOLD_BUDGET_S',fold_time_budget_s))
+
+def run_fold(args):
+    '''Runs hybrid-ss-min with the given arguments for at most the time left in this run's budget. When the budget is used up it stops the fold and raises FoldTimeLimit.'''
+    left=fold_time_budget()-(time.monotonic()-_run_start)
+    if left<=0:
+        raise FoldTimeLimit()
+    try:
+        subprocess.run(['hybrid-ss-min']+args,timeout=left)
+    except subprocess.TimeoutExpired:
+        raise FoldTimeLimit()
 
 def read_vars(access_code):
     '''Reads input variables provided in a file saved by PHP'''
@@ -416,6 +436,11 @@ def newaligner(Targetori, targetsite1, targetsite2, targetmolecule, domain,acces
     # A partial target starting mid-domain (e.g. a 260-nt piece of 28S) otherwise gave first=0 and an
     # empty fragment, and deltaG3 crashed on UNAFold's header-only .dG (codes bKLlO/1C24W, 2026-11-19).
     Targetdomain[:, 0] = np.maximum(Targetdomain[:, 0], 1)
+    # The first domain starts at base 1 and the last ends at the last base, so every site falls in a domain.
+    # Without the first line, a site before where reference domain 1 aligns (an LSU sequence with SSU
+    # selected) matched no domain: max() of an empty list. The 11-19 change above dropped that line by
+    # mistake; Safak found it 2026-12-06 (code g1y7z).
+    Targetdomain[0, 0] = 1
     Targetdomain[-1, 1] = len(Targetori)
 
    # Determining the targeted domain
@@ -460,12 +485,19 @@ def newaligner(Targetori, targetsite1, targetsite2, targetmolecule, domain,acces
     return fiveprime,threeprime
 
 
-def deltaG3(fiveprime, threeprime, T, NA,access_code):
+def deltaG3_unconstrained(T, NA, access_code):
+    '''Folds the target file with no constraint and returns its free energy (DG3f). The value is the same for every probe site on that target.'''
     # Build and execute command for mfold to calculate DG3f
-    os.system(f"hybrid-ss-min userFiles/target_{access_code}.seq -n RNA -t {T} -T {T} -N {NA} -o userFiles/target_{access_code}")
+    run_fold([f"userFiles/target_{access_code}.seq", "-n", "RNA", "-t", f"{T}", "-T", f"{T}", "-N", f"{NA}", "-o", f"userFiles/target_{access_code}"])
 
     # Get the free energy from the mfold output
-    DG3f = get_DG_from_file('userFiles/target_'+access_code+'.dG')
+    return get_DG_from_file('userFiles/target_'+access_code+'.dG')
+
+def deltaG3(fiveprime, threeprime, T, NA,access_code,DG3f=None):
+    # DG3f: the unconstrained fold's free energy, when the caller already has it for this target file
+    # (dG3_series folds it once per sequence, not once per probe).
+    if DG3f is None:
+        DG3f = deltaG3_unconstrained(T, NA, access_code)
 
     # Calculate probe length
     length = threeprime - fiveprime + 1
@@ -479,7 +511,7 @@ def deltaG3(fiveprime, threeprime, T, NA,access_code):
             file.write(f"P 0 {fiveprime} {length}\n")
 
         # Build and execute command for mfold with constraints to calculate DG3u
-        os.system(f"hybrid-ss-min userFiles/target_{access_code}.seq -n RNA -t {T} -T {T} -N {NA} -c --constraints=userFiles/target_{access_code}.aux -o userFiles/target_{access_code}")
+        run_fold([f"userFiles/target_{access_code}.seq", "-n", "RNA", "-t", f"{T}", "-T", f"{T}", "-N", f"{NA}", "-c", f"--constraints=userFiles/target_{access_code}.aux", "-o", f"userFiles/target_{access_code}"])
 
         # Get the free energy from the mfold output with constraints
         DG3u = get_DG_from_file('userFiles/target_'+access_code+'.dG')
@@ -825,7 +857,7 @@ def _get_alignment_warning(bad_alignments,targetmolecule,domain,help_anchor,high
             sfx,a='s',''
         else:
             sfx,a='','a '
-        s1='<b><u>WARNING: Bad seqeuence alignment! </b></u><br>'
+        s1='<b><u>WARNING: Bad sequence alignment! </b></u><br>'
         s2='During the calculation of deltaG3, the targeted sequences are aligned with reference sequences. '
         s3=f'The following alignment{sfx} resulted in {a}large distance{sfx}:<br><br>'
         s4='<br>'.join([f'{t[0]} sequence against the {targetmolecule} rRNA of {ref_organisms[domain][0]} reference <i>{ref_organisms[domain][1]}</i> (distance={t[1]:.2f})' for t in bad_alignments])
