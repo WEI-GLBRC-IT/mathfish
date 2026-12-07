@@ -67,6 +67,24 @@ foreach ($var2len as $var => $maxlen) {
         exit;
     }
 }
+
+// Server-side input checks: the browser form's rules, for requests sent without the form (inputchecks.php).
+require_once 'inputchecks.php';
+mf_require_numbers(['T', 'NA', 'Po']);
+mf_require_na_range();
+mf_require_present(['organism']);
+mf_require_choice('entry', ['t', 's', 'p']);
+mf_require_choice('targetmolecule', ['ssu', 'lsu', 'other']);
+mf_require_choice('domain', ['a', 'b', 'e'], ($_POST['targetmolecule'] ?? '') !== 'other');
+if ($_POST['entry'] === 't') {
+    mf_require_numbers(['ts1', 'ts2']);
+    mf_require_site_inside('organism', 'ts1', 'ts2', 0);
+} elseif ($_POST['entry'] === 's') {
+    mf_require_present(['iptargetsequence']);
+} else {
+    mf_require_present(['ipprobesequence']);
+}
+mf_require_iupac(['ipprobesequence', 'iptargetsequence']);
 ?>
 
             <H2> RESULTS : General Analysis </H2>

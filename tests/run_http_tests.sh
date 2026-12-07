@@ -62,6 +62,30 @@ check_page() {
     fi
 }
 
+# check_refused <name> <page.php> <curl --data-urlencode args...>
+# The page must answer HTTP 200 with the "Input error!!" message from inputchecks.php, run nothing
+# (no "Error encountered", no plot), and echo nothing unescaped.
+check_refused() {
+    local name="$1"; shift
+    local page="$1"; shift
+    local body code fail=""
+    refused_checked=$((refused_checked + 1))
+    body=$(mktemp)
+    code=$(curl -sS -o "$body" -w '%{http_code}' "$@" "$BASE/$page") || fail="curl failed"
+    [ "$code" = 200 ] || fail="${fail:+$fail; }HTTP $code"
+    grep -q 'Input error!!' "$body" || fail="${fail:+$fail; }no 'Input error!!' message"
+    grep -qE 'Error encountered|src="userFiles/|<script>alert' "$body" && fail="${fail:+$fail; }the page ran or echoed input"
+    if [ -z "$fail" ]; then
+        refused_passed=$((refused_passed + 1))
+        echo "[$name] REFUSED OK ($page): $(grep -o 'Input error!![^.]*' "$body" | head -1)"
+    else
+        echo "[$name] FAIL ($page): $fail"
+    fi
+    rm -f "$body"
+}
+refused_checked=0
+refused_passed=0
+
 common=(--data-urlencode T=46 --data-urlencode NA=1)
 target=(--data-urlencode targetmolecule=ssu --data-urlencode domain=b)
 series=(--data-urlencode "organism=$ORG" --data-urlencode ts1=196 --data-urlencode ts2=213 --data-urlencode pl=15)
@@ -99,5 +123,42 @@ check_page competitor compe.php "${common[@]}" "${target[@]}" --data-urlencode P
     --data-urlencode "probe=$PROBE" --data-urlencode "compe=$COMPE" \
     --data-urlencode "organism=$ORG" --data-urlencode "nontarget=$ORG"
 
+# General Analysis by target-site positions and by target-site sequence (the probe's site is 332-355),
+# and a lower-case probe: the server checks must accept all three (inputchecks.php).
+check_page general-positions Step2.php "${common[@]}" "${target[@]}" --data-urlencode Po=250 --data-urlencode entry=t \
+    --data-urlencode ts1=332 --data-urlencode ts2=355 --data-urlencode "organism=$ORG"
+check_page general-site-sequence Step2.php "${common[@]}" "${target[@]}" --data-urlencode Po=250 --data-urlencode entry=s \
+    --data-urlencode "iptargetsequence=${ORG:331:24}" --data-urlencode "organism=$ORG"
+check_page general-lowercase Step2.php "${common[@]}" "${target[@]}" --data-urlencode Po=250 --data-urlencode entry=p \
+    --data-urlencode "ipprobesequence=$(echo "$PROBE" | tr 'ACGT' 'acgt')" --data-urlencode "organism=$ORG"
+
+# Requests sent without the form: inputchecks.php refuses them before any Python runs
+# (Safak, 2026-12-06, item 6b; production log/ 12-04..12-07 held int('NA'), NoneType and KeyError tracebacks).
+ORG_N="${ORG:0:199}N${ORG:200}"
+check_refused no-NA dg3.php --data-urlencode T=46 "${series[@]}" "${target[@]}"
+check_refused ts1-not-number dg1.php --data-urlencode T=46 --data-urlencode NA=1 --data-urlencode "organism=$ORG" \
+    --data-urlencode ts1=NA --data-urlencode ts2=213 --data-urlencode pl=15
+check_refused site-has-N dg3.php "${common[@]}" "${target[@]}" --data-urlencode "organism=$ORG_N" \
+    --data-urlencode ts1=196 --data-urlencode ts2=213 --data-urlencode pl=15
+check_refused site-past-end dgovser.php "${common[@]}" "${target[@]}" --data-urlencode "organism=$ORG" \
+    --data-urlencode ts1=750 --data-urlencode ts2=770 --data-urlencode pl=15
+check_refused probe-not-iupac Step2.php "${common[@]}" "${target[@]}" --data-urlencode Po=250 --data-urlencode entry=p \
+    --data-urlencode "ipprobesequence=<script>alert(1)</script>" --data-urlencode "organism=$ORG"
+check_refused entry-unknown Step2.php "${common[@]}" "${target[@]}" --data-urlencode Po=250 --data-urlencode entry=q \
+    --data-urlencode "ipprobesequence=$PROBE" --data-urlencode "organism=$ORG"
+check_refused molecule-unknown dg3.php "${common[@]}" "${series[@]}" --data-urlencode targetmolecule=xyz --data-urlencode domain=b
+check_refused domain-path dg3.php "${common[@]}" "${series[@]}" --data-urlencode targetmolecule=ssu --data-urlencode domain=../b
+check_refused formamide-probe-digits formamide.php "${common[@]}" "${target[@]}" --data-urlencode Po=250 \
+    --data-urlencode "probe[]=GCTG1234" --data-urlencode "organism[]=$ORG" --data-urlencode chkdata=0
+check_refused competitor-Co-text compe.php "${common[@]}" "${target[@]}" --data-urlencode Po=250 --data-urlencode Co=abc \
+    --data-urlencode "probe=$PROBE" --data-urlencode "compe=$COMPE" \
+    --data-urlencode "organism=$ORG" --data-urlencode "nontarget=$ORG"
+check_refused na-out-of-range dg2.php --data-urlencode T=46 --data-urlencode NA=5 "${series[@]}"
+check_refused general-site-reversed Step2.php "${common[@]}" "${target[@]}" --data-urlencode Po=250 --data-urlencode entry=t \
+    --data-urlencode ts1=355 --data-urlencode ts2=332 --data-urlencode "organism=$ORG"
+check_refused mismatch-no-probe Step3.php "${common[@]}" "${target[@]}" --data-urlencode Po=250 \
+    --data-urlencode "organism=$ORG" --data-urlencode "mismatch=$MM"
+
 echo "pages checked: $checked, passed: $passed"
-[ "$checked" -eq 12 ] && [ "$passed" -eq 12 ]
+echo "refusals checked: $refused_checked, passed: $refused_passed"
+[ "$checked" -eq 15 ] && [ "$passed" -eq 15 ] && [ "$refused_checked" -eq 13 ] && [ "$refused_passed" -eq 13 ]

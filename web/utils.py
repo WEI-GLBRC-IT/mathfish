@@ -456,6 +456,9 @@ def newaligner(Targetori, targetsite1, targetsite2, targetmolecule, domain,acces
     # sequence's aligned span, and mark the domain(s) holding this site. get_alignment_warning reads it
     # for the coverage line and the partial-domain warning: dG3 folds the whole reference domain(s)
     # holding the probe, so a domain cut short gives dG3 on part of it only (Safak, 2026-12-03/04).
+    # Each row also keeps the domain's span in the submitted sequence (the stretch dG3 folds), and each
+    # mark the site's positions there; a series widens one mark per probe (Safak's format, Dan Noguera
+    # OK'd 2026-12-07).
     if domain_coverage is not None:
         target_cols = [c for c, x in enumerate(Targetaln) if x != '-']
         first_col, last_col = target_cols[0], target_cols[-1]
@@ -465,12 +468,16 @@ def newaligner(Targetori, targetsite1, targetsite2, targetmolecule, domain,acces
                 start_col, end_col = Domaincols[i]
                 ref_cols = [c for c in range(start_col, end_col + 1) if Refaln[c] != '-']
                 covered = sum(1 for c in ref_cols if first_col <= c <= last_col)
-                rows.append((Refdomain[i][0], Refdomain[i][1], covered, len(ref_cols)))
+                rows.append((Refdomain[i][0], Refdomain[i][1], covered, len(ref_cols),
+                             int(Targetdomain[i, 0]), int(Targetdomain[i, 1])))
             domain_coverage[name] = {'domains': rows, 'marks': {}}
         for i in range(indexa, indexb + 1):
-            domain_coverage[name]['marks'].setdefault(i, [])
-            if site not in domain_coverage[name]['marks'][i]:
-                domain_coverage[name]['marks'][i].append(site)
+            marks = domain_coverage[name]['marks'].setdefault(i, {})
+            if site in marks:
+                lo, hi, count = marks[site]
+                marks[site] = [min(lo, targetsite1), max(hi, targetsite2), count + 1]
+            else:
+                marks[site] = [targetsite1, targetsite2, 1]
 
     # Create sequence file for UNAFold program
     target_seq_filename = f'userFiles/target_{access_code}.seq'
@@ -798,10 +805,10 @@ def get_partial_domain_warning(domain_coverage,targetmolecule,domain):
     rows=[]
     for name,cov in (domain_coverage or {}).items():
         for i in sorted(cov['marks']):
-            start,end,covered,length=cov['domains'][i]
+            start,end,covered,length=cov['domains'][i][:4]
             missing=length-covered
             if missing>max_missing_nt(length):
-                rows.append((_site_label(name,cov['marks'][i]),i+1,start,end,missing,length))
+                rows.append((_site_label(name,list(cov['marks'][i])),i+1,start,end,missing,length))
     if not rows:
         return ''
     s1='<b><u>WARNING: The probe targets a domain in the target molecule that is only partially covered by the submitted sequence!</u></b><br>'
@@ -819,12 +826,17 @@ def get_partial_domain_warning(domain_coverage,targetmolecule,domain):
     return s1+s2+s3+s4+s5
 
 def get_domain_coverage_line(domain_coverage,targetmolecule,domain):
-    '''Returns, for each submitted sequence, which reference domains it covers (whole, partial, none), with the probe's domain marked; or an empty string.'''
+    '''Returns, for each submitted sequence, which reference domains it covers (whole, partial, none); on the probe's domain, its span in the submitted sequence and the site's positions there; or an empty string.'''
     if not domain_coverage:
         return ''
+    def site_text(site,lo,hi,count):
+        # A series marks one domain with many probes: give the stretch from the first site's 5' end to the last one's 3' end.
+        if count>1:
+            return f'{site} target sites spanning {lo}–{hi}'
+        return f'{site} target site at {lo}–{hi}'
     def describe(cov):
         parts=[]
-        for i,(start,end,covered,length) in enumerate(cov['domains']):
+        for i,(start,end,covered,length,tstart,tend) in enumerate(cov['domains']):
             if covered==length:
                 s=f'{i+1} whole'
             elif covered==0:
@@ -832,7 +844,8 @@ def get_domain_coverage_line(domain_coverage,targetmolecule,domain):
             else:
                 s=f'{i+1} partial, {covered} of {length} nt'
             if i in cov['marks']:
-                s+=f" ({', '.join(cov['marks'][i])})"
+                sites=' and '.join([site_text(site,*m) for site,m in cov['marks'][i].items()])
+                s+=f' [pos. {tstart}–{tend}] (with {sites})'
             parts.append(s)
         return ' · '.join(parts)
     ref=f'{targetmolecule} rRNA, {ref_organisms[domain][0]} reference <i>{ref_organisms[domain][1]}</i>'

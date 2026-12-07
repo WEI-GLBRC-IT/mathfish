@@ -99,6 +99,14 @@ foreach ($var2len as $var => $maxlen) {
         }
     }
 }
+
+// Server-side input checks: the browser form's rules, for requests sent without the form (inputchecks.php).
+require_once 'inputchecks.php';
+mf_require_numbers(['T', 'NA', 'Po']);
+mf_require_na_range();
+mf_require_choice('targetmolecule', ['ssu', 'lsu', 'other']);
+mf_require_choice('domain', ['a', 'b', 'e'], ($_POST['targetmolecule'] ?? '') !== 'other');
+mf_require_iupac(['probe']);
 ?>
 
 

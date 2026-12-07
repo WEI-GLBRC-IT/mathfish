@@ -16,11 +16,11 @@ python3 tests/compare_cli_output.py tests/expected_cli.out tests.out
 
 ## Posting the forms through Apache + PHP
 
-The CLI suite calls the Python scripts directly, so it never exercises PHP. `tests/run_http_tests.sh` posts each of the 8 forms with the same inputs, plus a ΔG°3 series with target molecule = Other and three formamide posts: repeated and out-of-range rows must return one result (SYS-4247), and rows 2+4 or row 3 alone, sent the way the browser sends them, must return one result per checked row. A page passes on HTTP 200, no error text, and every linked plot downloading as a PNG. PHP warnings go to the Apache error log rather than the page, so check that too:
+The CLI suite calls the Python scripts directly, so it never exercises PHP. `tests/run_http_tests.sh` posts each of the 8 forms with the same inputs, plus a ΔG°3 series with target molecule = Other and three formamide posts: repeated and out-of-range rows must return one result (SYS-4247), and rows 2+4 or row 3 alone, sent the way the browser sends them, must return one result per checked row. It also posts General Analysis by target-site positions, by target-site sequence and with a lower-case probe, and 13 requests a browser form would not send (a missing or non-numeric field, a non-IUPAC probe, an N inside a series target site, an unknown choice): each must get the `Input error!!` message from `web/inputchecks.php` and run nothing (`internal/docs/2026-12-07_server-input-checks.md`). A page passes on HTTP 200, no error text, and every linked plot downloading as a PNG. PHP warnings go to the Apache error log rather than the page, so check that too:
 
 ```bash
 docker cp tests/run_http_tests.sh mathfish:/tmp/run_http_tests.sh
-docker exec mathfish bash /tmp/run_http_tests.sh          # expect "pages checked: 11, passed: 11"
+docker exec mathfish bash /tmp/run_http_tests.sh          # expect "pages checked: 15, passed: 15" and "refusals checked: 13, passed: 13"
 docker logs mathfish 2>&1 | grep -cE 'PHP (Parse error|Fatal error|Warning|Deprecated|Notice)'   # expect 0
 ```
 
@@ -407,3 +407,11 @@ rm -f userFiles/*${CODE}*
 - Competitor binds at different site with mismatches
 - `faplot_CODE.png` - multi-trace formamide dissociation curves
 
+
+## Parallel load (production)
+
+`tests/run_parallel_load.sh <N> <outdir>` sends N long ΔG°3 series runs (target molecule = Other, 2,590 nt,
+about 211 s each alone) and one short ΔG°1 series to https://mathfish.wei.wisc.edu at once, and prints each
+request's time, HTTP code, probe count and whether the time-limit warning showed. It loads production: each
+long run keeps one of mathfish-1's 3 CPUs busy for about 3.5 min. Results and reading:
+`internal/docs/2026-12-07_parallel-runs.md`.

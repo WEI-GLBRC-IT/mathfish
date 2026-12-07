@@ -66,6 +66,13 @@ if (!empty($_POST['pl']) && (int)$_POST['pl'] > 50) {
     echo "Long sequence error!! Probe length is not allowed to be greater than 50";
     exit;
 }
+
+// Server-side input checks: the browser form's rules, for requests sent without the form (inputchecks.php).
+require_once 'inputchecks.php';
+mf_require_numbers(['T', 'NA', 'ts1', 'ts2', 'pl']);
+mf_require_na_range();
+mf_require_present(['organism']);
+mf_require_site_bases('organism', 'ts1', 'ts2');
 ?>
 
             <H2> RESULTS : &Delta;G<sup>o</sup><sub>1</sub> Series  </H2>
