@@ -24,6 +24,27 @@ docker exec mathfish bash /tmp/run_http_tests.sh          # expect "pages checke
 docker logs mathfish 2>&1 | grep -cE 'PHP (Parse error|Fatal error|Warning|Deprecated|Notice)'   # expect 0
 ```
 
+## Benchmark: 190 cases
+
+`tests/benchmark/` runs 190 cases built from the reference files: probes in the middle of every domain, across every
+domain boundary and at both ends of all 6 references; the three ways of giving a probe site; partial sequences cut at
+either end, inside one domain, or across one boundary; wrong molecule or domain labels; mismatch, competitor,
+formamide (1-5 rows) and series runs; and runs at 37 °C and at 0.5 M Na+. `cases.py` writes the list (no randomness),
+`run_matrix.py` runs it in a code tree and prints one `### <name>` block per case, and CI compares the result with
+`expected_matrix.out` using `compare_cli_output.py` (same rules as the CLI suite).
+
+```bash
+docker cp tests/benchmark mathfish:/tmp/benchmark
+docker exec mathfish sh -c 'python3 /tmp/benchmark/cases.py /var/www/html/inputFiles > /tmp/cases.json'   # "cases: 190 ..."
+docker exec -e MATRIX_JOBS=4 mathfish python3 /tmp/benchmark/run_matrix.py /var/www/html /tmp/cases.json > matrix.out   # 4 at once; times on stderr
+python3 tests/compare_cli_output.py tests/benchmark/expected_matrix.out matrix.out
+```
+
+`compare_trees.py` compares two code trees case by case (used on 2026-12-08 to compare the current code with the
+code before 2026-11-19; results in `internal/docs/2026-12-08_old-vs-new-benchmark.md`). When a change is meant to move
+numbers, run it against the previous commit's tree, check every difference it lists, and only then replace
+`expected_matrix.out`.
+
 ## Feature Tests
 
 All features can be tested via the web UI or via CLI commands inside the Docker container. The CLI tests below use a sample E. coli 16S rRNA sequence and the EUB338 probe.

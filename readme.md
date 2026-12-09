@@ -39,6 +39,7 @@ mathFISH ships as a single Docker image. The image is built locally from a UNAFo
 - **Debian bookworm, not trixie.** Bookworm's gcc 12 compiles UNAFold 3.3's old C; trixie's gcc 14 is stricter and untested here.
 - **numpy and matplotlib from Debian packages.** Bookworm's pip refuses system-wide installs.
 - **Results unchanged from the PHP 7.4 / numpy 1.19 image (checked 2026-10).** All 8 CLI cases match its output ([tests/expected_cli.out](tests/expected_cli.out)): text identical, 342 of 972 numbers moved in the last digits, at most 4.2e-14 relative. CI repeats this check on every build.
+- **Benchmark against the code before 2026-11-19 (checked 2026-12-08).** 190 runs covering every domain and domain boundary of the 6 references, partial sequences, wrong labels, the three ways of giving a probe site, mismatch, competitor, formamide and series. 173 give the same numbers as the old code; 17 differ because the old code gave ΔG°3 at the 5.0 kcal/mol cap, with no warning, when the probe's domain started before the submitted sequence (fixed 2026-11-19). CI compares all 190 with [tests/benchmark/expected_matrix.out](tests/benchmark/expected_matrix.out) on every build.
 
 Re-run [tests/TESTING.md](tests/TESTING.md) in full before trusting any other version change.
 
@@ -59,6 +60,7 @@ mathfish/
 │   ├── run_cli_tests.sh     # runs the Python scripts directly
 │   ├── run_http_tests.sh    # posts every form through Apache + PHP
 │   ├── compare_cli_output.py, expected_cli.out  # CLI results vs the reference output
+│   ├── benchmark/           # 190-case matrix: cases.py, run_matrix.py, compare_trees.py, expected_matrix.out
 │   └── …test fixtures
 └── web/                     # application code copied into the image at /var/www/html/
     ├── *.php                # frontend pages
