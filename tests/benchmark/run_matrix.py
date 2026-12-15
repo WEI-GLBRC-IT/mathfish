@@ -29,7 +29,10 @@ def last_line(text):
 
 
 def run(tree, case, i):
-    code = f'bm{os.getpid()}x{i}'
+    # The trailing 'z' keeps one code from being the start of another: without it, case 1's
+    # cleanup glob '*bm<pid>x1*' deleted the files of cases 10-19 while they ran (measured
+    # 2026-12-15 with MATRIX_JOBS=8: gen_assu_mid_d2, index 10, failed with a TypeError).
+    code = f'bm{os.getpid()}x{i}z'
     uf = os.path.join(tree, 'userFiles')
     with open(os.path.join(uf, f'inputVars_{code}.txt'), 'w') as f:
         for k, v in case['vars']:
